@@ -130,7 +130,9 @@ export class ApartmentService {
 
     return this.repository.manager.transaction(async (em) => {
       await em.update(Apartment, existing.id, patch);
-      const apartment = await em.findOne(Apartment, existing.id);
+      const apartment = await em.findOne(Apartment, {
+        where: { id: existing.id },
+      });
       for (const eventType of events) {
         const isChange = eventType !== "relisted";
         await em.save(
@@ -211,15 +213,15 @@ export class ApartmentService {
     if (_.isEmpty(advertisementCodes)) return [];
     return this.repository.find({
       where: { advertisementCode: In(advertisementCodes) },
-      select: [
-        "id",
-        "advertisementCode",
-        "url",
-        "priceEuros",
-        "firstSeenAt",
-        "lastSeenAt",
-        "delistedAt",
-      ],
+      select: {
+        id: true,
+        advertisementCode: true,
+        url: true,
+        priceEuros: true,
+        firstSeenAt: true,
+        lastSeenAt: true,
+        delistedAt: true,
+      },
     });
   }
 
@@ -240,7 +242,7 @@ export class ApartmentService {
   async getEventsSince(since: Date): Promise<ApartmentHistory[]> {
     return this.historyRepository.find({
       where: { observedAt: MoreThan(since) },
-      relations: ["apartment"],
+      relations: { apartment: true },
       order: { observedAt: "DESC" },
     });
   }
@@ -253,7 +255,7 @@ export class ApartmentService {
   }
 
   async findOne(id: string): Promise<Apartment> {
-    return this.repository.findOne(id);
+    return this.repository.findOne({ where: { id } });
   }
 
   async getAll(): Promise<Apartment[]> {

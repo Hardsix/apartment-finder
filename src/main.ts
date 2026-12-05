@@ -1,4 +1,3 @@
-import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 import { ApartmentFinderConfigService } from "./apartment-finder-config/apartment-finder-config.service";

@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { ConnectionOptions } from "typeorm";
+import { DataSourceOptions } from "typeorm";
 
 @Injectable()
 export class ApartmentFinderConfigService {
@@ -10,7 +10,7 @@ export class ApartmentFinderConfigService {
     return this.configService.get<number>("PORT");
   }
 
-  get postgresConnectionConfig(): ConnectionOptions {
+  get postgresConnectionConfig(): DataSourceOptions {
     const host = this.configService.get<string>("POSTGRES_HOST");
     const username = this.configService.get<string>("POSTGRES_USER");
     const password = this.configService.get<string>("POSTGRES_PASSWORD");
@@ -20,7 +20,7 @@ export class ApartmentFinderConfigService {
     const migrationsRun =
       this.configService.get<string>("MIGRATIONS_RUN") === "true";
 
-    const connectionConfig: ConnectionOptions = {
+    const connectionConfig: DataSourceOptions = {
       type: "postgres",
       username,
       password,

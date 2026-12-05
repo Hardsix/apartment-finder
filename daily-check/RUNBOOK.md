@@ -10,7 +10,7 @@ most 12 listing pages per run.
 **If a site shows a CAPTCHA, a "verify you are human" page, a block page or a
 login wall: stop using that site for this run, do not try to get around it, and
 say so at the top of the digest.** Decline non-essential cookies if a consent
-banner appears. Never use the app's old stealth scraper (`/scraperJob/...`).
+banner appears. The app has no scraper of its own any more; do not add one.
 
 ## 1. Make sure the backend is up
 

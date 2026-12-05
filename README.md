@@ -1,8 +1,8 @@
 ## Description
 
-Project that finds apartments for sale fitting various search criteria, on real estate ad sites in Croatia.
-
-Can be generalized more by adding more providers that cover other sites, or providers that cover other types of ads - not just real estate sales.
+Database and API for tracking property listings (flats, houses, weekend houses) and
+their history. Listings are posted to the API by a once-a-day check described in
+`daily-check/RUNBOOK.md`; the app itself does not fetch anything from ad sites.
 
 ## Installation
 
@@ -56,17 +56,4 @@ where h."eventType" = 'price_changed'
   and h."priceEuros" < h."previousPriceEuros"
   and h."observedAt" > now() - interval '30 days'
 order by h."observedAt" desc;
-```
-
-## Refreshing stored listings
-
-Hourly at :08 the app re-reads a batch of listings already in the database,
-least recently checked first. Only an HTTP 404/410 marks a listing as delisted;
-a page that can't be read counts as a failed check, and a run stops after three
-failed checks in a row. Settings (`.env`): `REFRESH_ENABLED`,
-`REFRESH_BATCH_SIZE`, `REFRESH_MIN_AGE_HOURS`.
-
-```bash
-# run one batch now
-curl -X POST localhost:3000/scraperJob/refresh
 ```
