@@ -21,7 +21,7 @@ export class HelloService {
   }
 
   async findOne(id: string): Promise<Hello> {
-    return this.repository.findOne(id);
+    return this.repository.findOne({ where: { id } });
   }
 
   async getAll(): Promise<Hello[]> {

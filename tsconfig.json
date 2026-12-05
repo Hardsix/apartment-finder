@@ -7,14 +7,22 @@
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "allowSyntheticDefaultImports": true,
-    "target": "es2017",
+    "target": "es2022",
     "sourceMap": true,
     "outDir": "./dist",
-    "baseUrl": "./",
-    "incremental": true,
+    "incremental": false,
     "paths": {
-      "~": ["src"],
-      "~/*": ["src/*"]
-    }
+      "~": [
+        "./src"
+      ],
+      "~/*": [
+        "./src/*"
+      ]
+    },
+    "strict": false,
+    "types": [
+      "node",
+      "jest"
+    ]
   }
 }
