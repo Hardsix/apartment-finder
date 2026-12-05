@@ -22,17 +22,25 @@ async function getBrowser() {
   return browser;
 }
 
-async function fetchUrlInStealth(url: string): Promise<string> {
+async function fetchPageInStealth(
+  url: string
+): Promise<{ status?: number; content: string }> {
   await sleep(_.floor((1 + Math.random()) * stealthFetchSleepBaselineMs));
 
   const browser = await getBrowser();
   const page = await browser.newPage();
 
-  await page.goto(url);
-  const content = await page.content();
-  await page.close();
-
-  return content;
+  try {
+    const response = await page.goto(url);
+    const content = await page.content();
+    return { status: response ? response.status() : undefined, content };
+  } finally {
+    await page.close();
+  }
 }
 
-export { fetchUrlInStealth };
+async function fetchUrlInStealth(url: string): Promise<string> {
+  return (await fetchPageInStealth(url)).content;
+}
+
+export { fetchUrlInStealth, fetchPageInStealth };

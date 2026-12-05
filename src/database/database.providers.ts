@@ -5,7 +5,13 @@ export const databaseProviders = [
   {
     provide: "DATABASE_CONNECTION",
     useFactory: async (configService: ApartmentFinderConfigService) => {
-      const config = configService.postgresConnectionConfig;
+      // Migrations are run once, by the TypeOrmModule connection in AppModule.
+      // Running them here too makes the two connections race each other.
+      const config = {
+        ...configService.postgresConnectionConfig,
+        name: "legacy",
+        migrationsRun: false,
+      };
       return await createConnection(config);
     },
     inject: [ApartmentFinderConfigService],

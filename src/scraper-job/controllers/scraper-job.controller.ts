@@ -1,18 +1,20 @@
 import * as _ from "lodash";
 import * as bluebird from "bluebird";
-import PQueue from "p-queue";
 import { Body, Controller, Delete, Get, Param, Post } from "@nestjs/common";
 import { ScraperJob } from "../entities/scraper-job.entity";
 import { ScraperJobService } from "../services/scraper-job.service";
 import { ApartmentService } from "~/apartment/services/apartment.service";
 import { Cron } from "@nestjs/schedule";
 import { ScraperService } from "../services/scraper.service";
+import { ListingRefreshService } from "../services/listing-refresh.service";
+import { jobQueue } from "../services/job-queue";
 
-const MY_SLACK_WEBHOOK_URL =
-  "https://hooks.slack.com/services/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"; //'https://myaccountname.slack.com/services/hooks/incoming-webhook?token=myToken';
-const slack = require("slack-notify")(MY_SLACK_WEBHOOK_URL);
+// Read when needed, so the value from .env is available.
+function getSlack() {
+  const url = process.env.SLACK_WEBHOOK_URL;
+  return url ? require("slack-notify")(url) : undefined;
+}
 
-const jobQueue = new PQueue({ concurrency: 1 });
 
 // async function sleep (ms) {
 //   return new Promise((resolve, reject) => {
@@ -30,7 +32,8 @@ export class ScraperJobController {
   constructor(
     private readonly scraperJobRepo: ScraperJobService,
     private readonly apartmentRepo: ApartmentService,
-    private readonly scraperService: ScraperService
+    private readonly scraperService: ScraperService,
+    private readonly listingRefresh: ListingRefreshService
   ) {
     // fun(apartmentRepo)
   }
@@ -70,6 +73,7 @@ export class ScraperJobController {
         } = await this.apartmentRepo.saveWithSoftEqual({
           ...item.data,
           url: item.link,
+          publishedAt: item.publishedAt,
         });
         if (isNewEntity) {
           newApartments.push(apartment);
@@ -89,8 +93,8 @@ export class ScraperJobController {
       }
     });
 
-    if (_.size(newApartments) > 0 && process.env.SEND_SLACK_NOTIFICATIONS === 'true') {
-      slack.send({
+    if (_.size(newApartments) > 0 && process.env.SEND_SLACK_NOTIFICATIONS === 'true' && getSlack()) {
+      getSlack().send({
         text: `New apartments - ${scraperJob.name}:\n${_.join(
           _.map(newApartments, (apt) => apt.url),
           "\n"
@@ -105,8 +109,9 @@ export class ScraperJobController {
     return newJobState;
   }
 
-  @Cron("27 * * * *")
+  @Cron("38 * * * *") // hourly at :38
   async handleCron() {
+    if (process.env.SCRAPER_SCHEDULE_ENABLED === "false") return;
     console.log("Queuing scraper jobs...");
     const jobs = await this.scraperJobRepo.getAll();
     console.log(`Located ${jobs.length} to execute`);
@@ -123,6 +128,12 @@ export class ScraperJobController {
         }
       });
     });
+  }
+
+  /** Runs one refresh batch over stored listings right now. */
+  @Post("/refresh")
+  async manuallyRefreshListings() {
+    return jobQueue.add(() => this.listingRefresh.refreshBatch());
   }
 
   @Post("/:scraperJobId/process")

@@ -20,7 +20,7 @@ async function extractNjuskaloApartmentLinksFromPage(
   pageIndex = 1,
   processNewerThan: Date = undefined,
   maxPages: number = undefined
-): Promise<string[]> {
+): Promise<{ link: string; date?: Date }[]> {
   if (!maxPages) maxPages = 50;
 
   const content = await fetchUrlInStealth(url);
@@ -48,12 +48,9 @@ async function extractNjuskaloApartmentLinksFromPage(
     });
   }
 
-  let apartmentLinksToProcess: string[] = _.map(
-    _.filter(
-      apartmentLinkData,
-      (data) => !processNewerThan || !isProcessed(data.date, processNewerThan)
-    ),
-    (apt) => apt.link
+  let apartmentLinksToProcess: { link: string; date?: Date }[] = _.filter(
+    apartmentLinkData,
+    (data) => !processNewerThan || !isProcessed(data.date, processNewerThan)
   );
 
   if (
@@ -164,7 +161,7 @@ async function extractApartmentsDataFromPage(
   name,
   url: string,
   processNewerThan: Date
-): Promise<{ link: string; data: ParsedApartmentData }[]> {
+): Promise<{ link: string; data: ParsedApartmentData; publishedAt?: Date }[]> {
   try {
     console.log(
       `[${name} - ${new Date()}] Processing scraper with options:\n${JSON.stringify(
@@ -190,7 +187,8 @@ async function extractApartmentsDataFromPage(
     const apartmentsData: {
       link: string;
       data: ParsedApartmentData;
-    }[] = await bluebird.mapSeries(apartmentLinks, async (link: string) => {
+      publishedAt?: Date;
+    }[] = await bluebird.mapSeries(apartmentLinks, async ({ link, date }) => {
       const data: ParsedApartmentData = await extractSingleApartmentDataFromNjuskaloPage(
         link
       );
@@ -198,6 +196,7 @@ async function extractApartmentsDataFromPage(
       return {
         link,
         data,
+        publishedAt: date,
       };
     });
     console.log(
